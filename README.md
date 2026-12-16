@@ -11,7 +11,7 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 - A price catalogue of 23 models across 7 providers, every rate read off the provider's own pricing page on 2026-12-16 and listed in [PRICING_SOURCES.md](./PRICING_SOURCES.md).
 - A deterministic cost engine that prices a workload, recommends the cheapest model that clears the stated quality bar, and applies five levers in a fixed order without double counting: right-size the model, prompt caching, batch pricing, routing the easy traffic, then Meterline's committed capacity.
 - Schema-validated plain-English intake with a manual fallback.
-- 24 automated tests over the engine and the intake validator. See [TESTS.md](./TESTS.md).
+- 34 automated tests over the engine, the intake validator and the intake client, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
 
 ## Quick start
 
@@ -38,10 +38,10 @@ Everything is optional. With none of them set, the app runs with the manual form
 | `DATABASE_URL` | Postgres connection string (Neon or Supabase, pooled) for saved reports and leads. |
 | `RESEND_API_KEY` | Resend key for the report email. |
 | `RESEND_FROM` | Verified sender, e.g. `reports@burnline.dev`. |
-| `LLM_PROVIDER` | `groq` (only provider wired up). |
-| `LLM_API_KEY` | Key for the plain-English intake. |
-| `LLM_MODEL` | Model id used for extraction. |
-| `LLM_DAILY_USD_CAP` | Hard daily spend cap, default `5`. |
+| `LLM_PROVIDER` | `openrouter` (only provider wired up). |
+| `LLM_API_KEY` | OpenRouter key. Only `:free` model ids are accepted, so it cannot spend money. |
+| `LLM_MODEL` | Pinned extraction model, default `nvidia/nemotron-3-ultra-550b-a55b:free`. |
+| `LLM_DAILY_REQUEST_BUDGET` | Calls allowed per day against the provider ceiling, default `50`. |
 | `NEXT_PUBLIC_SITE_URL` | Public origin, used for share links and the OG image URL. |
 
 ### Deploy

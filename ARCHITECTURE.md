@@ -19,7 +19,7 @@
               +---------------------+---------------------+
               |                     |                     |
       +-------v------+      +-------v------+      +-------v------+
-      | Groq API     |      | Postgres     |      | Resend       |
+      | OpenRouter   |      | Postgres     |      | Resend       |
       | extraction   |      | reports,     |      | report email |
       | only         |      | leads, caps  |      |              |
       +--------------+      +--------------+      +--------------+
@@ -30,7 +30,7 @@ The engine itself is pure TypeScript with no I/O, imported by both the server ro
 ## Data flow, plain English to report
 
 1. **Intake.** The user writes something like "we run 400k support chats a month on GPT-6.2 Sol, prompts are about 1.8k tokens, answers 250, and the first 60% of every prompt is the same policy document".
-2. **Extraction.** `POST /api/intake` sends that text to Groq with a JSON-only instruction and a schema in the prompt. The response is parsed, then run through `validateIntake`, which checks the zod shape, that each model id exists in the catalogue, and that the provider matches the model.
+2. **Extraction.** `POST /api/intake` sends that text to OpenRouter, pinned to a model whose id ends in `:free`, with a JSON-only instruction and a schema in the prompt. The response is parsed, then run through `validateIntake`, which checks the zod shape, that each model id exists in the catalogue, and that the provider matches the model.
 3. **Review.** Valid lines come back with a `sources` map: which fields the model read from the user's words, which it guessed. The UI shows every field as an editable input, with guessed ones marked. Nothing is priced yet.
 4. **Calculation.** The user confirms. `analyseWorkload` runs on the server (and on the client for instant edits) and returns the per-line breakdown, the five levers in order, the top three options per line and the totals. No model call is involved in this step.
 5. **Report.** The report is written to Postgres and gets a short public id. `/r/[id]` renders it server-side, with email and company name stripped from the public payload.
@@ -51,12 +51,14 @@ The engine itself is pure TypeScript with no I/O, imported by both the server ro
 
 ## How LLM cost and latency are bounded
 
-- **One call per submission.** The intake is a single request, no retries, no agent loop. `max_tokens` is set to the size of the schema, not left open.
-- **Input capped before it leaves the server.** Text over 1,200 characters is rejected with a 413 before the provider sees it, so a paste bomb cannot cost anything.
-- **Per-IP rate limit.** 5 intake calls per IP per hour, 30 per day, in a Postgres table with a rolling window. Over the limit returns 429 with a message that points at the manual form.
-- **Daily spend cap on the key.** Every call writes its token count and a computed cost to `llm_spend`. Before each call the route sums today's spend; at the cap it refuses and the client silently falls back to the manual form. The cap is $5 by default and it is enforced in code, not by hoping the provider dashboard does it.
-- **Timeout and fallback.** 8 second timeout. Any error, timeout, invalid JSON or schema failure returns `{ ok: false, reason }` and the UI opens the manual form with the reason shown. The tool is fully usable with the LLM switched off.
-- **Latency.** Extraction is a small-model call with a bounded prompt, typically well under two seconds. The report itself is computed in the browser in under 5 ms for eight lines, so the results appear the moment the user confirms the form.
+**The spend cap is zero dollars, and that is a stronger claim than a dollar cap.** The intake runs on OpenRouter and only model ids ending in `:free` are accepted. The check is in code (`isFreeModel` in `src/lib/intake/prompt.ts`) and it fails closed: a paid model id is refused before any request is made, so the key cannot draw on a balance it does not have. The brief's $5 a day ceiling is therefore satisfied with the entire budget unspent. What actually runs out is the provider's allowance of **50 free requests per day per account**, so the limiter counts requests rather than dollars:
+
+- **A request budget, not a dollar budget.** `LLM_DAILY_REQUEST_BUDGET` defaults to 50. Every attempt consumes one before the call is made, so a failing provider cannot be retried for free. At the ceiling the route returns `budget_exhausted` and the client opens the manual form.
+- **Per-IP rate limit.** 5 intake calls per IP per hour, 30 per day, in a Postgres table with a rolling window, so one visitor cannot spend the whole daily allowance. Over the limit returns 429 with a message that points at the manual form.
+- **One call per submission.** No retries, no agent loop, `temperature: 0`, `max_tokens` capped at 2,000. A retry on a failing request doubles the cost of a failure and the manual form is a better answer than a second guess.
+- **Input capped before it leaves the server.** Text over 1,200 characters is rejected before the provider sees it.
+- **Timeout and fallback.** 25 second ceiling, because the free model takes around 20 seconds on a real description. Any error, timeout, truncation, invalid JSON or schema failure returns `{ ok: false, reason }` and the UI opens the manual form with the reason shown. The tool is fully usable with the LLM switched off, which is how it is tested in CI.
+- **Latency.** Extraction is 15 to 25 seconds on the free tier, which is why the intake screen shows what it is doing rather than a spinner. Everything after it, the cost engine and the report, is computed locally in under 5 ms for eight lines.
 
 ## What would change at 10,000 reports a day
 

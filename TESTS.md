@@ -1,6 +1,6 @@
 # Tests
 
-24 tests in 8 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
+34 tests in 10 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
 
 ```bash
 npm install
@@ -8,7 +8,7 @@ npm test          # vitest run, about 2 seconds
 npm run typecheck # tsc --noEmit
 ```
 
-## Engine tests (19)
+## Engine tests (17)
 
 ### `src/lib/engine/__tests__/baseline.test.ts`
 What the current bill is.
@@ -59,6 +59,31 @@ Validation of the plain-English extraction, which is the only place an LLM is tr
 - Accepts numbers returned as strings, because models do that.
 - Drops fields the schema does not define.
 - Rejects an empty line list.
+
+## Intake client tests (10)
+
+### `src/lib/intake/__tests__/llm.test.ts`
+The one place an LLM is trusted, and everything that happens when it misbehaves.
+- Puts every catalogue model id in the system prompt, so the model can only pick a real one.
+- Returns the parsed object when the provider answers with JSON.
+- Refuses a paid model id without calling the provider, which is what makes the $0 spend cap a fact.
+- Stops at the daily request ceiling instead of calling the provider, and only calls once.
+- Separates provider throttling (429) from our own daily counter, because one clears in a minute and the other clears tomorrow.
+- Reports invalid JSON rather than passing it on.
+- Times out rather than hanging the request, using a fake that honours the abort signal the way real fetch does.
+- Reports a truncated completion instead of calling it invalid JSON.
+- Reads content returned as an array of parts, because some providers do that.
+- Strips markdown fences before parsing.
+
+## Live check, deliberately outside CI
+
+`scripts/intake.live.ts` runs the real prompt against real free models and asserts that at least one returns schema-valid output. It is excluded from `npm test` and from CI because it spends the provider's 50 a day allowance. Run it by hand:
+
+```bash
+OPENROUTER_API_KEY=... npx vitest run --config vitest.live.config.ts
+```
+
+Its last run, and what it found, is written up in [PROMPTS.md](./PROMPTS.md).
 
 ## What is not tested yet
 

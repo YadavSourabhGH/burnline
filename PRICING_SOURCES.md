@@ -92,6 +92,19 @@ Source: <https://www.together.ai/pricing> (read 2026-12-16)
 - **Fine-tuning, embeddings, image, audio, OCR and tool-call fees.** Out of scope for a first version.
 - **Promotional rates.** Gemini 3.8 Flash is at a promotional $0.75/$3.75 until 2026-12-31 and doubles to $1.50/$7.50 on 2027-01-01. The catalogue uses the promotional rate and the model carries a note, so a report generated today is accurate today and the note explains what happens in two weeks.
 
+## The intake model
+
+The plain-English intake is the only place an LLM is used, and it is not in the catalogue above because it is not part of the cost calculation.
+
+| What | Value | Source |
+| --- | --- | --- |
+| Provider | OpenRouter | <https://openrouter.ai> |
+| Model | `nvidia/nemotron-3-ultra-550b-a55b:free` | <https://openrouter.ai/api/v1/models> (read 2026-12-16) |
+| Price | $0.00 per token, prompt and completion | same |
+| Ceiling | 50 requests per day per account | the provider's free-tier allowance on this key |
+
+The engine never prices this model. Burnline's own inference cost is $0 because only `:free` model ids are accepted, enforced in code rather than in configuration, so the app cannot spend money even if someone points it at a paid id.
+
 ## How this file stays honest
 
 The rates live in `src/lib/pricing/catalog.ts`, one object per model, each with `sourceUrl` and `checkedOn`. This file is generated from that catalogue rather than written beside it, so a price cannot drift away from its citation without the file changing.

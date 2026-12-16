@@ -4,7 +4,7 @@ The LLM does exactly one job in Burnline: turn a paragraph about a workload into
 
 ## The intake prompt (v1)
 
-Sent to Groq, `temperature: 0`, JSON mode, one call per submission.
+Sent to OpenRouter, pinned to `nvidia/nemotron-3-ultra-550b-a55b:free`, `temperature: 0`, JSON mode, one call per submission.
 
 **System:**
 
@@ -55,6 +55,45 @@ input and output price per million tokens>
 - **One call.** No tool use, no agent loop, no retry loop. A retry on invalid output would double the worst-case cost of an already-failing request, and the manual form is a better answer than a second guess.
 - **"You do not calculate costs" is stated explicitly.** The model has seen a million posts about token pricing and will happily volunteer a savings estimate. The engine ignores anything outside the schema, but saying it plainly reduces the padding in the output.
 
+## The free tier, and what it means for this prompt
+
+The key carries no credit, so only model ids ending in `:free` work, and the account gets **50 free requests a day**. That has three consequences the prompt and the client are built around:
+
+- **The model is pinned, not chosen at runtime.** A free model can be rate limited upstream at any moment, so the app does not shop around between models at request time: it uses the one that is known to work and falls back to the manual form when it does not.
+- **The token ceiling is generous but real.** Free models on this provider often spend part of the budget on reasoning tokens before writing any JSON. 900 tokens truncated the output mid-object; 2,000 fits.
+- **Latency is 15 to 25 seconds.** The intake screen has to say what it is doing. A spinner would look broken.
+
 ## What was tried and did not work
 
-_This section gets its entries as the prompt is tested against real descriptions on Day 2 and 3. Nothing is listed here that was not actually run._
+All four results below are from one live run on 2026-12-16 against the real key, same input, same prompt. The input was this paragraph:
+
+> We run a support chatbot on Claude Sonnet 5.5, about 400k messages a month. Each prompt is roughly 1800 tokens because we paste our policy doc at the top, and the answers are about 250 tokens. Quality is fine as it is. Maybe a third of the traffic is overnight tickets that nobody reads until morning.
+
+| Model | Result |
+| --- | --- |
+| `z-ai/glm-5.3:free` | 429, rate limited upstream. |
+| `meta/muse-ember-1.1:free` | Truncated mid-JSON at the original 900 token ceiling, and again at 2,000: it spends the budget reasoning before it writes. |
+| `google/gemma-4-31b-it:free` | 429, rate limited upstream. |
+| `nvidia/nemotron-3-ultra-550b-a55b:free` | **Valid, schema-passing JSON in 19.8 seconds.** |
+
+The output that passed is worth reading closely, because it is the argument for schema validation rather than trust:
+
+```json
+{"lines":[{"label":"support-chatbot","provider":"anthropic",
+"model":"anthropic/claude-sonnet-5.5","requestsPerMonth":400000,
+"avgInputTokens":1800,"avgOutputTokens":250,"taskType":"chat",
+"qualityRequirement":"good_enough","cacheablePrefixShare":0.8,"batchShare":0.33,
+"sources":{"provider":"stated","model":"stated","requestsPerMonth":"stated",
+"avgInputTokens":"stated","avgOutputTokens":"stated","taskType":"inferred",
+"qualityRequirement":"inferred","cacheablePrefixShare":"inferred","batchShare":"inferred"}},
+"notes":"Cacheable prefix share estimated at 0.8 because policy doc likely constitutes mos..."}
+```
+
+It read the model, the volume and the token counts correctly, turned "a third of the traffic is overnight" into `batchShare: 0.33`, marked every guess as a guess, and explained its own estimate in `notes`. It also invented `cacheablePrefixShare: 0.8` from "we paste our policy doc at the top", which is plausible and unverifiable, and is exactly why that field is marked inferred and shown to the user as an editable input before anything is priced.
+
+**Two bugs this run found, both now fixed:**
+
+1. **A 429 was reported as our own budget running out.** The first client mapped any 429 to `budget_exhausted`, which would have told a visitor to come back tomorrow for a limit that clears in a minute. Provider throttling and our daily counter are now separate failures with separate copy.
+2. **Truncated JSON was reported as malformed JSON.** The first client parsed whatever came back and called it invalid when the parse failed. It now checks `finish_reason` first, so a model that ran out of room mid-object reports `truncated` rather than sending the user to a form with a misleading reason.
+
+Neither bug was visible without a real provider. Both would have been visible to anyone reading the failure copy in the UI.
