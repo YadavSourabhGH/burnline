@@ -26,9 +26,34 @@ function Field({ id, label, hint, children }: FieldProps) {
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs text-neutral-500">{hint}</p> : null}
+      {hint ? (
+        <p id={`${id}-hint`} className="text-xs leading-relaxed text-neutral-600">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
+}
+
+/** Anything that would make the arithmetic meaningless rather than merely small. */
+export function workloadIssues(lines: readonly WorkloadLine[]): string[] {
+  const issues: string[] = [];
+  lines.forEach((line, index) => {
+    const name = line.label?.trim() || `Line ${index + 1}`;
+    if (!Number.isFinite(line.requestsPerMonth) || line.requestsPerMonth < 1) {
+      issues.push(`${name} needs at least one request a month.`);
+    }
+    if (line.requestsPerMonth > 500_000_000) {
+      issues.push(`${name} is over 500 million requests a month, beyond what this tool prices.`);
+    }
+    if (!Number.isFinite(line.avgInputTokens) || line.avgInputTokens < 1) {
+      issues.push(`${name} needs an average input length above zero.`);
+    }
+    if (!Number.isFinite(line.avgOutputTokens) || line.avgOutputTokens < 1) {
+      issues.push(`${name} needs an average output length above zero.`);
+    }
+  });
+  return issues;
 }
 
 const inputClass =
@@ -57,8 +82,11 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
     onChange(lines.filter((_, i) => i !== index));
   }
 
+  const issues = workloadIssues(lines);
+
   return (
     <form
+      noValidate
       className="flex flex-col gap-6"
       onSubmit={(event) => {
         event.preventDefault();
@@ -210,7 +238,8 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                   step={5}
                   value={Math.round(line.cacheablePrefixShare * 100)}
                   onChange={(event) => update(index, { cacheablePrefixShare: Number(event.target.value) / 100 })}
-                  className="w-full accent-neutral-900"
+                  aria-valuetext={`${Math.round(line.cacheablePrefixShare * 100)} percent`}
+                  className="h-11 w-full accent-neutral-900"
                 />
               </Field>
 
@@ -227,7 +256,8 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                   step={5}
                   value={Math.round(line.batchShare * 100)}
                   onChange={(event) => update(index, { batchShare: Number(event.target.value) / 100 })}
-                  className="w-full accent-neutral-900"
+                  aria-valuetext={`${Math.round(line.batchShare * 100)} percent`}
+                  className="h-11 w-full accent-neutral-900"
                 />
               </Field>
             </div>
@@ -237,7 +267,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 <button
                   type="button"
                   onClick={() => removeLine(index)}
-                  className="text-sm font-medium text-neutral-500 underline underline-offset-4 hover:text-neutral-900"
+                  className="min-h-11 rounded-lg px-2 text-sm font-medium text-neutral-600 underline underline-offset-4 hover:text-neutral-900"
                 >
                   Remove this line
                 </button>
@@ -247,23 +277,35 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
         );
       })}
 
+      {issues.length > 0 ? (
+        <div role="alert" className="rounded-lg border border-[#c2410c] bg-[#fff7ed] px-4 py-3">
+          <p className="text-sm font-semibold text-[#9a3412]">This needs two numbers before it adds up</p>
+          <ul className="mt-1 list-disc pl-5 text-sm text-[#9a3412]">
+            {issues.slice(0, 4).map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
-          disabled={busy}
-          className="rounded-xl bg-neutral-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-neutral-700 disabled:opacity-50"
+          disabled={busy || issues.length > 0}
+          className="min-h-11 rounded-lg bg-neutral-900 px-6 py-3 text-sm font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {busy ? "Working it out…" : "Show me the savings"}
         </button>
         <button
           type="button"
           onClick={addLine}
-          className="rounded-xl border border-neutral-300 px-5 py-3 text-sm font-semibold text-neutral-800 hover:border-neutral-900"
+          className="min-h-11 rounded-lg border border-neutral-400 px-5 py-3 text-sm font-semibold text-neutral-900 hover:border-neutral-900"
         >
           Add another line
         </button>
-        <p className="text-xs text-neutral-500">
-          Nothing is sent anywhere to calculate this. The maths runs in your browser on prices with sources and dates.
+        <p className="max-w-sm text-xs leading-relaxed text-neutral-600">
+          Nothing leaves your browser to calculate this. The maths runs here, on prices that carry a source and a
+          date.
         </p>
       </div>
     </form>

@@ -1,6 +1,6 @@
 # Tests
 
-40 tests in 11 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
+44 tests in 12 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
 
 ```bash
 npm install
@@ -95,9 +95,17 @@ Its last run, and what it found, is written up in [PROMPTS.md](./PROMPTS.md).
 - Posts to Resend with the configured sender and the right recipient.
 - Returns a failure status on a 422 rather than throwing, so lead capture cannot fail because email did.
 
+## Form validation tests (4)
+
+### `src/components/__tests__/workload-issues.test.ts`
+- Passes a complete line.
+- Names the line and the problem when a request count is missing.
+- Refuses volumes beyond what the tool prices.
+- Catches a zero token count on either side.
+
 ## Not tests, but checked by hand
 
-`scripts/shot.mjs` and `scripts/shot-mobile.mjs` drive a headless Chromium over the built app, take the screenshots in `docs/screenshots/`, and assert that the mobile page has no horizontal overflow. They are how the visuals were checked, not part of `npm test`.
+`scripts/audit.mjs` drives a headless Chromium over the built app in eight states: home, form, form at 375px, report, report at 375px, report at 200% text size, the no-savings report, and the empty report. For each it runs axe-core against WCAG 2.0 and 2.1 A and AA, measures horizontal overflow, counts undersized tap targets, and writes the screenshots in `docs/screenshots/`. Last run: zero violations, zero overflow in all eight states. It is how the visuals were checked, not part of `npm test`.
 
 ## What is not tested yet
 

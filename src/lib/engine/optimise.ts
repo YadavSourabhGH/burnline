@@ -136,10 +136,17 @@ function buildOptions(models: readonly Model[], line: WorkloadLine): ModelOption
     .slice(0, 3)
     .map((model) => {
       const cached = effectiveInputPrice(model, line.cacheablePrefixShare).cachingApplied;
+      // "No caching" means three different things and the table should not
+      // blame the model for the user's traffic shape.
+      const cacheNote = cached
+        ? "caching priced in"
+        : model.pricing.cacheMode === "none"
+          ? "no prompt caching on this provider"
+          : "no repeated prefix to cache on this line";
       const tradeoffBits = [
         `${TIER_LABELS[model.tier]} tier for ${TASK_TYPE_LABELS[line.taskType]}`,
         `${usd(model.pricing.inputPerMTok)} in / ${usd(model.pricing.outputPerMTok)} out per M tokens`,
-        cached ? "caching priced in" : "no usable prompt caching",
+        cacheNote,
       ];
       if (model.pricing.batchDiscount > 0) tradeoffBits.push(`${Math.round(model.pricing.batchDiscount * 100)}% batch`);
       return {

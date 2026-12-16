@@ -5,9 +5,11 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 **Deployed:** _pending, added on submission_
 **Demo video:** _pending, added on submission_
 
+![The landing page](docs/screenshots/00-home.png)
 ![The workload form](docs/screenshots/01-workload-form.png)
 ![The report](docs/screenshots/02-report-desktop.png)
 ![The report on a phone](docs/screenshots/03-report-mobile.png)
+![The honest no-savings case](docs/screenshots/05-already-efficient.png)
 
 ## What works today
 
@@ -15,7 +17,7 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 - A deterministic cost engine that prices a workload, recommends the cheapest model that clears the stated quality bar, and applies five levers in a fixed order without double counting: right-size the model, prompt caching, batch pricing, routing the easy traffic, then Meterline's committed capacity.
 - Schema-validated plain-English intake with a manual fallback.
 - The workload form, which survives a reload, and the report page: headline numbers, per-line breakdown, top three options, and a chart of what each lever contributes.
-- 40 automated tests over the engine, the intake validator, the intake client and the email layer, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
+- 44 automated tests over the engine, the intake validator, the intake client, the email layer and the form validation, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
 
 ## Quick start
 

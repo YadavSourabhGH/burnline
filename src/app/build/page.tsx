@@ -27,12 +27,12 @@ export default function BuildPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main id="main" className="mx-auto max-w-4xl px-6 py-12">
       <header className="mb-8">
-        <Link href="/" className="text-sm font-semibold tracking-wide text-neutral-500 uppercase hover:text-neutral-900">
+        <Link href="/" className="inline-block py-2 text-xs font-semibold uppercase tracking-[0.18em] text-neutral-600 hover:text-neutral-900">
           Burnline
         </Link>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-neutral-900">Describe the workload</h1>
+        <h1 className="display mt-3 text-4xl text-neutral-900">Describe the workload</h1>
         <p className="mt-2 max-w-2xl text-neutral-600">
           One line per model you run. The form keeps what you type across a reload, so you can go and find the numbers
           in your console and come back.
