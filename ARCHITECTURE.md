@@ -1,0 +1,67 @@
+# Architecture
+
+## System
+
+```
+                    +-------------------------------+
+  cold visitor ---> |  Next.js app (Vercel)         |
+  from a tweet      |                               |
+                    |  /                landing     |
+                    |  /build           intake      |
+                    |  /r/[id]          report      |
+                    |  /r/[id]/opengraph-image      |
+                    |                               |
+                    |  /api/intake      LLM proxy   |
+                    |  /api/reports     save report |
+                    |  /api/leads       email capture|
+                    +---------------+---------------+
+                                    |
+              +---------------------+---------------------+
+              |                     |                     |
+      +-------v------+      +-------v------+      +-------v------+
+      | Groq API     |      | Postgres     |      | Resend       |
+      | extraction   |      | reports,     |      | report email |
+      | only         |      | leads, caps  |      |              |
+      +--------------+      +--------------+      +--------------+
+```
+
+The engine itself is pure TypeScript with no I/O, imported by both the server route and the tests.
+
+## Data flow, plain English to report
+
+1. **Intake.** The user writes something like "we run 400k support chats a month on GPT-6.2 Sol, prompts are about 1.8k tokens, answers 250, and the first 60% of every prompt is the same policy document".
+2. **Extraction.** `POST /api/intake` sends that text to Groq with a JSON-only instruction and a schema in the prompt. The response is parsed, then run through `validateIntake`, which checks the zod shape, that each model id exists in the catalogue, and that the provider matches the model.
+3. **Review.** Valid lines come back with a `sources` map: which fields the model read from the user's words, which it guessed. The UI shows every field as an editable input, with guessed ones marked. Nothing is priced yet.
+4. **Calculation.** The user confirms. `analyseWorkload` runs on the server (and on the client for instant edits) and returns the per-line breakdown, the five levers in order, the top three options per line and the totals. No model call is involved in this step.
+5. **Report.** The report is written to Postgres and gets a short public id. `/r/[id]` renders it server-side, with email and company name stripped from the public payload.
+6. **Share.** `/r/[id]/opengraph-image` renders the savings figure as an image at request time, cached at the edge. Twitter card tags point at it, so a pasted link shows the number.
+7. **Lead.** Email, company, role and spend band are captured after the results are on screen, then Resend sends the report link.
+
+## Why this stack
+
+**Next.js (App Router) with TypeScript.** The product has three shapes: a static landing page, a server route that holds an API key, and a per-report page that has to render a generated image. Next is the shortest path to all three in one deploy, and `next/og` turns the share image into a route instead of a service. TypeScript because the cost engine is the product, and the difference between `share: 0.6` and `share: 60` is a hundred-fold billing error.
+
+**Postgres (Neon).** Reports are a row with a JSON payload; leads are a row with a foreign key to it. Nothing here needs a document store, and Postgres gives me a unique index on the public id for free.
+
+**Resend.** One API call, no SMTP, and a free tier that covers a launch.
+
+**Vitest.** The engine is pure functions. No DOM, no mocks, no database, so the whole suite runs in two seconds.
+
+**What I did not use.** No component library beyond Tailwind, because the results page is the thing people screenshot and a default shadcn dashboard would look like every other submission. No ORM: five queries do not justify one, and a migration step in CI would slow the loop.
+
+## How LLM cost and latency are bounded
+
+- **One call per submission.** The intake is a single request, no retries, no agent loop. `max_tokens` is set to the size of the schema, not left open.
+- **Input capped before it leaves the server.** Text over 1,200 characters is rejected with a 413 before the provider sees it, so a paste bomb cannot cost anything.
+- **Per-IP rate limit.** 5 intake calls per IP per hour, 30 per day, in a Postgres table with a rolling window. Over the limit returns 429 with a message that points at the manual form.
+- **Daily spend cap on the key.** Every call writes its token count and a computed cost to `llm_spend`. Before each call the route sums today's spend; at the cap it refuses and the client silently falls back to the manual form. The cap is $5 by default and it is enforced in code, not by hoping the provider dashboard does it.
+- **Timeout and fallback.** 8 second timeout. Any error, timeout, invalid JSON or schema failure returns `{ ok: false, reason }` and the UI opens the manual form with the reason shown. The tool is fully usable with the LLM switched off.
+- **Latency.** Extraction is a small-model call with a bounded prompt, typically well under two seconds. The report itself is computed in the browser in under 5 ms for eight lines, so the results appear the moment the user confirms the form.
+
+## What would change at 10,000 reports a day
+
+- **Report storage.** Ten thousand rows a day is still small for Postgres, but the read path changes: `/r/[id]` becomes a statically cached page with revalidation on edit, and the OG image gets rendered once and cached in blob storage keyed by report id and payload hash instead of on every request.
+- **Rate limiting.** The Postgres rolling window becomes a Redis or Upstash counter, because one row per request per IP is the first thing that will feel slow.
+- **LLM.** Extraction stays one call, but the cap moves from a per-day sum to a token budget per key with a queue, and I would add a cheap classifier in front to reject obvious junk before spending a call.
+- **Email.** Resend's batch API and a queue, because transactional email is the part that rate limits first.
+- **Analytics.** Right now the interesting events are in Postgres. At that volume they go to a warehouse and the app emits events, not queries.

@@ -1,0 +1,65 @@
+# Tests
+
+24 tests in 8 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
+
+```bash
+npm install
+npm test          # vitest run, about 2 seconds
+npm run typecheck # tsc --noEmit
+```
+
+## Engine tests (19)
+
+### `src/lib/engine/__tests__/baseline.test.ts`
+What the current bill is.
+- Prices a request from published input and output rates on GPT-6.2 Sol, and the month from 100,000 of them ($900).
+- Scales linearly with request volume on Claude Opus 5.5.
+
+### `src/lib/engine/__tests__/downgrade.test.ts`
+The right-size lever.
+- Swaps GPT-6.3 Astra for Mistral Small 4 when the bar is "good enough", $3,600 down to $60.
+- Still finds a cheaper frontier model (Gemini 4 Carbon) when the user insists on frontier quality.
+- Refuses to recommend a model that costs more than the one already in use: a cheap Groq model with a frontier bar stays put and the saving is zero.
+
+### `src/lib/engine/__tests__/caching.test.ts`
+The prompt caching lever.
+- Blends the cache-read price with the write premium on misses: GPT-6.2 Sol at a 60% cacheable prefix gives an effective $1.004 per million input tokens.
+- Charges nothing extra for implicit caching (Gemini 4 Carbon has no write step).
+- Warns when the recommended model cannot cache at all (Mistral Small 4), rather than silently reporting a zero saving.
+- Reports no saving for a model with no cache price (GPT-OSS 120B on Groq).
+
+### `src/lib/engine/__tests__/batch.test.ts`
+The batch lever.
+- Discounts only the share of traffic that can wait: half of 100,000 requests at $0.000375 each, 50% off, is $9.375.
+- Follows the recommended model's batch policy rather than the original model's, which is why a Groq line can still produce a batch saving.
+
+### `src/lib/engine/__tests__/routing.test.ts`
+The routing lever.
+- Moves 65% of classification traffic from Mistral Small 4 to Ministral 3 8B and lands on the exact expected number.
+- Explains why agentic traffic keeps the strong model, and never reports a negative routing saving.
+
+### `src/lib/engine/__tests__/committed.test.ts`
+The committed-capacity lever.
+- Takes a flat 20% off whatever the other four levers leave behind, and the optimised total is exactly 80% of that remainder.
+
+### `src/lib/engine/__tests__/no-double-count.test.ts`
+The one that matters most.
+- **Adds up:** across a two-line workload, the five lever savings sum to exactly the headline saving, and the optimised total is exactly current minus savings. If any lever were priced on the wrong base, this fails.
+- **Caching on the recommended model:** for a line moving from GPT-6.3 Astra to Gemini 4 Carbon, the caching saving equals the Gemini-based arithmetic exactly, and is strictly smaller than the Astra-based arithmetic. This is the double-count bug the ordering exists to prevent.
+- **Batch and routing never overlap:** when 100% of traffic can wait, routing is zero, because there is no non-batched remainder to route.
+
+## Intake tests (7)
+
+### `src/lib/intake/__tests__/schema.test.ts`
+Validation of the plain-English extraction, which is the only place an LLM is trusted.
+- Accepts a well-formed extraction and reports which fields the model inferred rather than read.
+- Rejects a model id that is not in the price catalogue.
+- Rejects a provider that does not own the model (a valid id with the wrong provider).
+- Rejects a cacheable share above 1 and a request count of zero, and names both paths.
+- Accepts numbers returned as strings, because models do that.
+- Drops fields the schema does not define.
+- Rejects an empty line list.
+
+## What is not tested yet
+
+The API routes, the report page and the OG image come with the features that need them. When they land they get route-level tests with a mocked provider, and the LLM fallback path gets one test per failure mode: timeout, invalid JSON, and valid JSON that fails the schema.

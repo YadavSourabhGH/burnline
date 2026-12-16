@@ -1,0 +1,72 @@
+# Burnline
+
+Burnline tells a team what their LLM workload should cost. You describe the traffic, it prices the stack against published provider rates, and it shows which cheaper models would hold up and which pricing levers are being left on the table. It is built for engineering leads at companies spending a few thousand dollars a month on model APIs, and it is the free lead-generation tool for Meterline's committed-capacity product.
+
+**Deployed:** _pending, added on submission_
+**Demo video:** _pending, added on submission_
+**Screenshots:** _pending, added on submission_
+
+## What works today
+
+- A price catalogue of 23 models across 7 providers, every rate read off the provider's own pricing page on 2026-12-16 and listed in [PRICING_SOURCES.md](./PRICING_SOURCES.md).
+- A deterministic cost engine that prices a workload, recommends the cheapest model that clears the stated quality bar, and applies five levers in a fixed order without double counting: right-size the model, prompt caching, batch pricing, routing the easy traffic, then Meterline's committed capacity.
+- Schema-validated plain-English intake with a manual fallback.
+- 24 automated tests over the engine and the intake validator. See [TESTS.md](./TESTS.md).
+
+## Quick start
+
+```bash
+git clone https://github.com/YadavSourabhGH/burnline.git
+cd burnline
+npm install
+npm run dev          # http://localhost:3000
+```
+
+```bash
+npm run lint         # eslint
+npm run typecheck    # tsc --noEmit
+npm test             # vitest run
+npm run build        # production build
+```
+
+### Environment variables
+
+Everything is optional. With none of them set, the app runs with the manual form and stores leads in memory.
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection string (Neon or Supabase, pooled) for saved reports and leads. |
+| `RESEND_API_KEY` | Resend key for the report email. |
+| `RESEND_FROM` | Verified sender, e.g. `reports@burnline.dev`. |
+| `LLM_PROVIDER` | `groq` (only provider wired up). |
+| `LLM_API_KEY` | Key for the plain-English intake. |
+| `LLM_MODEL` | Model id used for extraction. |
+| `LLM_DAILY_USD_CAP` | Hard daily spend cap, default `5`. |
+| `NEXT_PUBLIC_SITE_URL` | Public origin, used for share links and the OG image URL. |
+
+### Deploy
+
+Vercel, one project, no build flags. `vercel --prod` with the variables above set in the project. The app is server-rendered, so there is nothing to configure beyond the environment.
+
+## Decisions
+
+_Five trade-offs, written as they were actually made. Filled in as the week goes on._
+
+1. **Next.js over vanilla React.** The shareable report needs a server-rendered page and a generated Open Graph image, and the LLM call needs a server route with a rate limit and a spend cap. Vanilla React would mean building all three by hand.
+2. **Prices in a TypeScript module, not a database.** The catalogue changes when a provider changes a price, which is a code review, not a live query. It also means the engine is pure and testable with no fixtures.
+3. **Caching priced on the recommended model.** The obvious implementation prices each lever against the current model, which double counts: caching savings on a model you are about to replace are not real.
+4. **DeepSeek at peak rates.** Off-peak is half price, so recording peak makes every DeepSeek saving conservative instead of flattering.
+5. **The LLM never touches the maths.** Extraction only, validated against a schema, then a deterministic engine. The failure mode of a wrong extraction is a form the user can fix, not a wrong dollar figure.
+
+## Repository layout
+
+```
+src/lib/pricing/   price catalogue, provider and model types
+src/lib/engine/    cost engine, tier rules, lever ordering
+src/lib/intake/    zod schema and validator for the plain-English intake
+src/app/           Next.js app router pages and routes
+```
+
+## Licence
+
+MIT. Built as a take-home for Credex; the brief is theirs, the code is mine.
