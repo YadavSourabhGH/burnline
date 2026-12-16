@@ -23,6 +23,22 @@ describe("right-sizing the model", () => {
     expect(result.modelChanged).toBe(true);
   });
 
+  it("flags a same-tier swap with a huge price gap instead of calling it free money", () => {
+    const result = analyseLine(
+      makeLine({ provider: "anthropic", modelId: "anthropic/claude-sonnet-5.5", qualityRequirement: "good_enough" }),
+    );
+    expect(result.tierDrop).toBe(0);
+    expect(result.warnings.join(" ")).toContain("price gap");
+  });
+
+  it("flags a two-tier drop and tells the user which knob to turn", () => {
+    const result = analyseLine(
+      makeLine({ provider: "openai", modelId: "openai/gpt-6.3-astra", taskType: "classification" }),
+    );
+    expect(result.tierDrop).toBeGreaterThanOrEqual(2);
+    expect(result.warnings.join(" ")).toContain("must stay frontier");
+  });
+
   it("does not recommend a model that costs more than the one already in use", () => {
     const result = analyseLine(
       makeLine({ provider: "groq", modelId: "groq/gpt-oss-20b", qualityRequirement: "frontier" }),

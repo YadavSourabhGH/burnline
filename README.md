@@ -4,14 +4,18 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 
 **Deployed:** _pending, added on submission_
 **Demo video:** _pending, added on submission_
-**Screenshots:** _pending, added on submission_
+
+![The workload form](docs/screenshots/01-workload-form.png)
+![The report](docs/screenshots/02-report-desktop.png)
+![The report on a phone](docs/screenshots/03-report-mobile.png)
 
 ## What works today
 
 - A price catalogue of 23 models across 7 providers, every rate read off the provider's own pricing page on 2026-12-16 and listed in [PRICING_SOURCES.md](./PRICING_SOURCES.md).
 - A deterministic cost engine that prices a workload, recommends the cheapest model that clears the stated quality bar, and applies five levers in a fixed order without double counting: right-size the model, prompt caching, batch pricing, routing the easy traffic, then Meterline's committed capacity.
 - Schema-validated plain-English intake with a manual fallback.
-- 34 automated tests over the engine, the intake validator and the intake client, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
+- The workload form, which survives a reload, and the report page: headline numbers, per-line breakdown, top three options, and a chart of what each lever contributes.
+- 40 automated tests over the engine, the intake validator, the intake client and the email layer, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
 
 ## Quick start
 
@@ -63,7 +67,10 @@ _Five trade-offs, written as they were actually made. Filled in as the week goes
 ```
 src/lib/pricing/   price catalogue, provider and model types
 src/lib/engine/    cost engine, tier rules, lever ordering
-src/lib/intake/    zod schema and validator for the plain-English intake
+src/lib/intake/    zod schema, validator, prompt and provider client for the intake
+src/lib/leads/     report email behind an interface, no-op by default
+src/lib/workload/  the saved form state, as a tiny external store
+src/components/    the form and the report
 src/app/           Next.js app router pages and routes
 ```
 

@@ -56,6 +56,8 @@ export interface ModelOption {
   readonly tradeoff: string;
 }
 
+const TIER_RANK: Record<CapabilityTier, number> = { S: 3, A: 2, B: 1, C: 0 };
+
 export interface LineAnalysis {
   readonly line: WorkloadLine;
   readonly currentModelId: string;
@@ -68,6 +70,8 @@ export interface LineAnalysis {
   readonly annualSavings: number;
   readonly savingsPct: number;
   readonly modelChanged: boolean;
+  /** How many capability tiers the recommendation drops, 0 when it stays put. */
+  readonly tierDrop: number;
   readonly reason: string;
   readonly levers: readonly LeverSaving[];
   readonly options: readonly ModelOption[];
@@ -231,10 +235,16 @@ export function analyseLine(line: WorkloadLine): LineAnalysis {
       key: "routing",
       label: LEVER_LABELS.routing,
       monthlySavings: routeSaving,
-      detail:
-        route === undefined
-          ? `No smaller model beats ${recommended.label} on this task. ${ROUTING_REASONS[line.taskType]}`
-          : `${Math.round((1 - line.batchShare) * routeShare * 100)}% of the non-batched traffic moves to ${route.label}. ${ROUTING_REASONS[line.taskType]}`,
+      detail: (() => {
+        if (route === undefined) {
+          return `No smaller model beats ${recommended.label} on this task. ${ROUTING_REASONS[line.taskType]}`;
+        }
+        const routedShare = (1 - line.batchShare) * routeShare;
+        if (routedShare < 0.005) {
+          return `Nothing left to route: everything on this line is already batched, so the easy traffic is priced at the batch rate instead. ${ROUTING_REASONS[line.taskType]}`;
+        }
+        return `${Math.round(routedShare * 100)}% of the non-batched traffic moves to ${route.label}. ${ROUTING_REASONS[line.taskType]}`;
+      })(),
     },
     {
       key: "committed",
@@ -245,6 +255,19 @@ export function analyseLine(line: WorkloadLine): LineAnalysis {
   ];
 
   const warnings: string[] = [];
+  const tierDrop = Math.max(0, TIER_RANK[current.tier] - TIER_RANK[recommended.tier]);
+  const priceRatio =
+    recommendedCostBeforeCaching > 0 ? currentCost / recommendedCostBeforeCaching : 1;
+  if (tierDrop === 0 && recommended.id !== current.id && priceRatio >= 5) {
+    warnings.push(
+      `Same tier on this table, but a ${Math.round(priceRatio)}x price gap usually means a capability gap the tiers cannot see. Put a sample of your own traffic through ${recommended.label} before switching the whole line.`,
+    );
+  }
+  if (tierDrop >= 2) {
+    warnings.push(
+      `${recommended.label} is ${tierDrop} tiers below ${current.label}. If "${QUALITY_LABELS[line.qualityRequirement]}" was a loose answer, set the bar to "must stay frontier" and this swap disappears.`,
+    );
+  }
   if (recommended.pricing.cacheMode === "none" && line.cacheablePrefixShare > 0) {
     warnings.push(
       `${recommended.label} does not bill cached input, so the prefix lever is worth nothing on it.`,
@@ -274,6 +297,7 @@ export function analyseLine(line: WorkloadLine): LineAnalysis {
     annualSavings: monthlySavings * 12,
     savingsPct: currentCost === 0 ? 0 : monthlySavings / currentCost,
     modelChanged: recommended.id !== current.id,
+    tierDrop,
     reason,
     levers,
     options: buildOptions(cheapestFor(line, allowed), line),

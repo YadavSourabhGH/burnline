@@ -1,6 +1,6 @@
 # Tests
 
-34 tests in 10 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
+40 tests in 11 files. No database, no network, no mocks of the engine: the cost engine is pure functions over the price catalogue, so the tests are arithmetic with the expected numbers written out.
 
 ```bash
 npm install
@@ -8,7 +8,7 @@ npm test          # vitest run, about 2 seconds
 npm run typecheck # tsc --noEmit
 ```
 
-## Engine tests (17)
+## Engine tests (19)
 
 ### `src/lib/engine/__tests__/baseline.test.ts`
 What the current bill is.
@@ -20,6 +20,8 @@ The right-size lever.
 - Swaps GPT-6.3 Astra for Mistral Small 4 when the bar is "good enough", $3,600 down to $60.
 - Still finds a cheaper frontier model (Gemini 4 Carbon) when the user insists on frontier quality.
 - Refuses to recommend a model that costs more than the one already in use: a cheap Groq model with a frontier bar stays put and the saving is zero.
+- Flags a same-tier swap with a 5x or larger price gap, because a tier table cannot see the capability gap that a 13x price difference usually implies.
+- Flags a two-tier drop and names the knob to turn if the quality bar was a loose answer.
 
 ### `src/lib/engine/__tests__/caching.test.ts`
 The prompt caching lever.
@@ -84,6 +86,18 @@ OPENROUTER_API_KEY=... npx vitest run --config vitest.live.config.ts
 ```
 
 Its last run, and what it found, is written up in [PROMPTS.md](./PROMPTS.md).
+
+## Email tests (4)
+
+### `src/lib/leads/__tests__/email.test.ts`
+- Uses the no-op sender when no key is configured, and records the request.
+- Puts the savings figure in the subject line.
+- Posts to Resend with the configured sender and the right recipient.
+- Returns a failure status on a 422 rather than throwing, so lead capture cannot fail because email did.
+
+## Not tests, but checked by hand
+
+`scripts/shot.mjs` and `scripts/shot-mobile.mjs` drive a headless Chromium over the built app, take the screenshots in `docs/screenshots/`, and assert that the mobile page has no horizontal overflow. They are how the visuals were checked, not part of `npm test`.
 
 ## What is not tested yet
 
