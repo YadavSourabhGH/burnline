@@ -32,3 +32,17 @@ And learned that free-tier models are not interchangeable: of four tried, two we
 4. **DeepSeek is priced at peak.** Off-peak is half price, so every DeepSeek saving is conservative.
 5. **The 20% committed-capacity discount is taken as given by the brief**, not derived, and is stated on the results page next to the number.
 6. **Hours in this log are session length.** They are mine, not a rounded-up estimate.
+
+## Day 2 — 2026-12-17
+
+**Hours worked:** 3 (build session, AI-assisted)
+
+**Shipped today:** The product became a product rather than a calculator. A Postgres schema (reports, leads, and a call log), a repository interface with a Postgres implementation and an in-memory one so tests and local runs need no database, and a migration script that has been applied to the real Neon instance. Three API routes: intake (rate limited per IP per hour and per day, a daily request budget counted in Postgres so serverless cold starts cannot each get their own allowance, and every failure mapped to a sentence that offers a way forward), reports (validated with zod, then **recomputed on the server** before storing, so a tampered payload cannot become a stored figure), and leads (stores the lead, sends the email, records what happened to it). The plain-English panel with a review step that marks every guessed field, the save-and-share panel, a public `/r/[id]` page that renders from the stored row, and a generated Open Graph image so a pasted link shows the number.
+
+**Learned:** Two design decisions turned out to matter more than the code. First, leads are a separate table from reports rather than columns on them, which makes the public report safe by construction: there is no email on the report to strip, and the payload is a whitelist rather than a redaction. Second, the report id alphabet has no vowels and no look-alikes, because these ids get read out loud and typed from screenshots.
+
+**Also learned, from a live end-to-end run rather than a test:** the whole path works against the real services. Intake read the paragraph in 25 seconds and marked four fields as guesses. The report showed $2,440 a month. Saving produced a real row in Neon and a share page with a 200 and a working OG image. Then the email failed, with a 403 from Resend.
+
+**Stuck on:** Resend will not deliver from this key, even to the address its own error message names as the account owner. Sending to `yadav.saurabh9012@gmail.com` returns "you can only send testing emails to your own email address (yadav.saurabh9012@gmail.com)", which is the same address. Two other addresses give the same message. That is a dashboard problem, not a code problem: the lead is stored either way and the visitor gets an honest message with the working link. The route now also returns the provider's own words to the operator, so this is visible rather than swallowed.
+
+**Tomorrow:** Deploy to Vercel and measure Lighthouse on the live URL, earlier than planned, because the product is now end-to-end and the scores are the thing most likely to need a fix. Then the written deliverables that carry the entrepreneurial score.

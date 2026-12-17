@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { display, sans } from "./fonts";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Burnline: see what your LLM stack should cost",
   description:
     "Describe your LLM workload and get a month-by-month breakdown of what you are overpaying, which cheaper models would hold up, and the savings you are leaving on the table.",

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { IntakePanel } from "@/components/IntakePanel";
 import { WorkloadForm } from "@/components/WorkloadForm";
 import type { WorkloadLine } from "@/lib/pricing/types";
 import {
@@ -19,6 +20,7 @@ export default function BuildPage() {
   const router = useRouter();
   const stored = useSyncExternalStore(subscribeWorkload, getWorkloadSnapshot, getWorkloadServerSnapshot);
   const [draft, setDraft] = useState<WorkloadLine[] | null>(null);
+  const [inferred, setInferred] = useState<Record<number, string[]>>({});
   const lines = draft ?? stored ?? EMPTY;
 
   function update(next: WorkloadLine[]) {
@@ -33,20 +35,32 @@ export default function BuildPage() {
           Burnline
         </Link>
         <h1 className="display mt-3 text-4xl text-neutral-900">Describe the workload</h1>
-        <p className="mt-2 max-w-2xl text-neutral-600">
-          One line per model you run. The form keeps what you type across a reload, so you can go and find the numbers
-          in your console and come back.
+        <p className="mt-2 max-w-2xl text-neutral-700">
+          One line per model you run. Write it in plain English and let the reader fill the form in, or skip straight
+          to the fields. Nothing is lost on a reload.
         </p>
       </header>
 
-      <WorkloadForm
-        lines={lines}
-        onChange={update}
-        onSubmit={() => {
-          setWorkload(lines);
-          router.push("/report");
-        }}
-      />
+      <div className="flex flex-col gap-6">
+        <IntakePanel
+          onExtracted={(extracted, guessed) => {
+            const remapped = extracted.map((line, index) => ({ ...line, id: `line-${index + 1}` }));
+            setDraft(remapped);
+            setWorkload(remapped);
+            setInferred(guessed);
+          }}
+        />
+
+        <WorkloadForm
+          lines={lines}
+          inferred={inferred}
+          onChange={update}
+          onSubmit={() => {
+            setWorkload(lines);
+            router.push("/report");
+          }}
+        />
+      </div>
     </main>
   );
 }

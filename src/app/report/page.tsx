@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ReportView } from "@/components/ReportView";
+import { SaveShare } from "@/components/SaveShare";
 import { analyseWorkload } from "@/lib/engine/optimise";
 import {
   getWorkloadServerSnapshot,
@@ -47,7 +48,14 @@ export default function ReportPage() {
         </section>
       ) : null}
 
-      {report ? <ReportView report={report} /> : null}
+      {report ? (
+        <>
+          <ReportView report={report} />
+          <div className="mt-8">
+            <SaveShare lines={lines ?? []} source="manual" />
+          </div>
+        </>
+      ) : null}
     </main>
   );
 }

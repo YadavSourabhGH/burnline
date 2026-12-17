@@ -17,6 +17,9 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 - A deterministic cost engine that prices a workload, recommends the cheapest model that clears the stated quality bar, and applies five levers in a fixed order without double counting: right-size the model, prompt caching, batch pricing, routing the easy traffic, then Meterline's committed capacity.
 - Schema-validated plain-English intake with a manual fallback.
 - The workload form, which survives a reload, and the report page: headline numbers, per-line breakdown, top three options, and a chart of what each lever contributes.
+- Plain-English intake on a free model, with a review step that marks every field it guessed. If the model is slow, busy or wrong, the manual form takes over with a sentence that says why.
+- Save and share: a public `/r/[id]` page with email and company left off it, a generated Open Graph image so a pasted link shows the number, and an email that delivers the link.
+- Lead capture with company, role and spend band, stored in Postgres, rate limited per IP, with a daily request budget counted in the database.
 - 44 automated tests over the engine, the intake validator, the intake client, the email layer and the form validation, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
 
 ## Quick start
@@ -35,6 +38,14 @@ npm test             # vitest run
 npm run build        # production build
 ```
 
+### Database
+
+```bash
+PG_FILE=/path/to/connection-string node scripts/migrate.mjs
+```
+
+The schema is idempotent. With `DATABASE_URL` unset the app runs on an in-memory repository, which is what CI does.
+
 ### Environment variables
 
 Everything is optional. With none of them set, the app runs with the manual form and stores leads in memory.
@@ -43,7 +54,7 @@ Everything is optional. With none of them set, the app runs with the manual form
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string (Neon or Supabase, pooled) for saved reports and leads. |
 | `RESEND_API_KEY` | Resend key for the report email. |
-| `RESEND_FROM` | Verified sender, e.g. `reports@burnline.dev`. |
+| `RESEND_FROM` | Verified sender. On the shared `resend.dev` sender Resend only delivers to the account owner's own address until a domain is verified, so the report email is demonstrated to that address and the docs say so rather than leaving a 403 to be discovered. |
 | `LLM_PROVIDER` | `openrouter` (only provider wired up). |
 | `LLM_API_KEY` | OpenRouter key. Only `:free` model ids are accepted, so it cannot spend money. |
 | `LLM_MODEL` | Pinned extraction model, default `nvidia/nemotron-3-ultra-550b-a55b:free`. |

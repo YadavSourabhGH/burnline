@@ -16,14 +16,20 @@ interface FieldProps {
   readonly id: string;
   readonly label: string;
   readonly hint?: string;
+  readonly guessed?: boolean;
   readonly children: React.ReactNode;
 }
 
-function Field({ id, label, hint, children }: FieldProps) {
+function Field({ id, label, hint, guessed = false, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-neutral-800">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-neutral-800">
         {label}
+        {guessed ? (
+          <span className="rounded-full bg-[#fef3c7] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#92400e]">
+            guessed
+          </span>
+        ) : null}
       </label>
       {children}
       {hint ? (
@@ -64,9 +70,12 @@ interface WorkloadFormProps {
   readonly onChange: (lines: WorkloadLine[]) => void;
   readonly onSubmit: () => void;
   readonly busy?: boolean;
+  /** Field names the intake model had to guess, per line index. */
+  readonly inferred?: Record<number, string[]>;
 }
 
-export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: WorkloadFormProps) {
+export function WorkloadForm({ lines, onChange, onSubmit, busy = false, inferred = {} }: WorkloadFormProps) {
+  const guessed = (index: number, field: string) => (inferred[index] ?? []).includes(field);
   function update(index: number, patch: Partial<WorkloadLine>) {
     onChange(lines.map((line, i) => (i === index ? { ...line, ...patch } : line)));
   }
@@ -135,6 +144,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
               <Field
                 id={`${line.id}-model`}
                 label="Model"
+                guessed={guessed(index, "model")}
                 hint={
                   selected
                     ? `${money(selected.pricing.inputPerMTok)} in / ${money(selected.pricing.outputPerMTok)} out per million tokens`
@@ -155,7 +165,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 </select>
               </Field>
 
-              <Field id={`${line.id}-requests`} label="Requests per month">
+              <Field id={`${line.id}-requests`} label="Requests per month" guessed={guessed(index, "requestsPerMonth")}>
                 <input
                   id={`${line.id}-requests`}
                   type="number"
@@ -167,7 +177,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 />
               </Field>
 
-              <Field id={`${line.id}-in`} label="Average input tokens per request">
+              <Field id={`${line.id}-in`} label="Average input tokens per request" guessed={guessed(index, "avgInputTokens")}>
                 <input
                   id={`${line.id}-in`}
                   type="number"
@@ -179,7 +189,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 />
               </Field>
 
-              <Field id={`${line.id}-out`} label="Average output tokens per request">
+              <Field id={`${line.id}-out`} label="Average output tokens per request" guessed={guessed(index, "avgOutputTokens")}>
                 <input
                   id={`${line.id}-out`}
                   type="number"
@@ -191,7 +201,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 />
               </Field>
 
-              <Field id={`${line.id}-task`} label="What the requests do">
+              <Field id={`${line.id}-task`} label="What the requests do" guessed={guessed(index, "taskType")}>
                 <select
                   id={`${line.id}-task`}
                   className={inputClass}
@@ -206,7 +216,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
                 </select>
               </Field>
 
-              <Field id={`${line.id}-quality`} label="Quality bar">
+              <Field id={`${line.id}-quality`} label="Quality bar" guessed={guessed(index, "qualityRequirement")}>
                 <select
                   id={`${line.id}-quality`}
                   className={inputClass}
@@ -227,6 +237,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <Field
                 id={`${line.id}-cache`}
+                guessed={guessed(index, "cacheablePrefixShare")}
                 label={`Repeated prefix: ${percent(line.cacheablePrefixShare)}`}
                 hint="Share of the prompt that is the same every time, like a system prompt or a pasted policy document."
               >
@@ -245,6 +256,7 @@ export function WorkloadForm({ lines, onChange, onSubmit, busy = false }: Worklo
 
               <Field
                 id={`${line.id}-batch`}
+                guessed={guessed(index, "batchShare")}
                 label={`Can wait 24 hours: ${percent(line.batchShare)}`}
                 hint="Share of requests where nobody is watching the clock, so they can go through a batch tier."
               >
