@@ -54,7 +54,7 @@ Everything is optional. With none of them set, the app runs with the manual form
 | --- | --- |
 | `DATABASE_URL` | Postgres connection string (Neon or Supabase, pooled) for saved reports and leads. |
 | `RESEND_API_KEY` | Resend key for the report email. |
-| `RESEND_FROM` | Verified sender. On the shared `resend.dev` sender Resend only delivers to the account owner's own address until a domain is verified, so the report email is demonstrated to that address and the docs say so rather than leaving a 403 to be discovered. |
+| `RESEND_FROM` | Sender address. On the shared `resend.dev` sender Resend delivers only to the account owner's own address until a sending domain is verified, so the report email is demonstrated to that address; any other recipient gets a 403 from Resend, which the lead route reports honestly instead of pretending the email went out. |
 | `LLM_PROVIDER` | `openrouter` (only provider wired up). |
 | `LLM_API_KEY` | OpenRouter key. Only `:free` model ids are accepted, so it cannot spend money. |
 | `LLM_MODEL` | Pinned extraction model, default `nvidia/nemotron-3-ultra-550b-a55b:free`. |
