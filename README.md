@@ -2,7 +2,7 @@
 
 Burnline tells a team what their LLM workload should cost. You describe the traffic, it prices the stack against published provider rates, and it shows which cheaper models would hold up and which pricing levers are being left on the table. It is built for engineering leads at companies spending a few thousand dollars a month on model APIs, and it is the free lead-generation tool for Meterline's committed-capacity product.
 
-**Deployed:** _pending, added on submission_
+**Deployed:** https://burnline-teal.vercel.app
 **Demo video:** _pending, added on submission_
 
 ![The landing page](docs/screenshots/00-home.png)
@@ -21,6 +21,16 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 - Save and share: a public `/r/[id]` page with email and company left off it, a generated Open Graph image so a pasted link shows the number, and an email that delivers the link.
 - Lead capture with company, role and spend band, stored in Postgres, rate limited per IP, with a daily request budget counted in the database.
 - 44 automated tests over the engine, the intake validator, the intake client, the email layer and the form validation, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
+
+## Lighthouse, mobile, on the deployed URL
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- |
+| Home | 100 | 100 | 100 | 100 |
+| `/build` | 99 | 100 | 100 | 100 |
+| A shared report | 99 | 100 | 100 | 100 |
+
+Measured with Lighthouse against `https://burnline-teal.vercel.app` on 2026-12-18, mobile form factor, simulated throttling.
 
 ## Quick start
 
@@ -63,7 +73,7 @@ Everything is optional. With none of them set, the app runs with the manual form
 
 ### Deploy
 
-Vercel, one project, no build flags. `vercel --prod` with the variables above set in the project. The app is server-rendered, so there is nothing to configure beyond the environment.
+Vercel, one project, no build flags. `vercel deploy --prod` with the variables above set in the project, then run the migration against the same database. The app is server-rendered, so there is nothing to configure beyond the environment. `NEXT_PUBLIC_SITE_URL` has to be set before the first build, because it is what makes the Open Graph image paths absolute.
 
 ## Decisions
 

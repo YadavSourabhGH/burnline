@@ -46,3 +46,17 @@ And learned that free-tier models are not interchangeable: of four tried, two we
 **Stuck on:** Nothing, in the end, but worth writing down properly. I spent part of the afternoon convinced Resend was refusing to deliver from this key: every send returned 403, "you can only send testing emails to your own email address", naming an address that looked right. It was right. The address I was typing into my own test was not: one letter out, an a where an o belongs. Sending to the correct address returned 200 and the report email arrived, link and all. The lesson is not "check the provider", it is "diff the two strings instead of reading them", and I only found it because someone else read the error message I had quoted and spotted the letter. The real constraint is narrower and now documented: on the shared `resend.dev` sender, Resend delivers only to the account owner's own address until a sending domain is verified.
 
 **Tomorrow:** Deploy to Vercel and measure Lighthouse on the live URL, earlier than planned, because the product is now end-to-end and the scores are the thing most likely to need a fix. Then the written deliverables that carry the entrepreneurial score.
+
+## Day 3 — 2026-12-18
+
+**Hours worked:** 2 (build session, AI-assisted)
+
+**Shipped today:** It is live. https://burnline-teal.vercel.app, deployed to Vercel with the environment set through the CLI rather than committed anywhere, and the same Neon database the local runs used. Verified on the deployed URL rather than locally: a report saved through the API came back with `storage: "postgres"`, the share page returned the right Open Graph tags, the generated image served as a PNG, the plain-English intake read a real paragraph in 6.6 seconds and extracted exactly the right line (GPT-6.1 Terra, 120k requests, 900 in, 5 out, classification, cheapest that works), and the lead form sent a real email with the report link in it.
+
+**Lighthouse, mobile, on the deployed URL:** home 100 / 100 / 100 / 100, `/build` 99 / 100 / 100 / 100, a shared report 99 / 100 / 100 / 100. Performance, accessibility, best practices and SEO, in that order. The first pass had best practices at 96 on every page, which turned out to be one 404 in the console: no favicon. An SVG icon and a redeploy took it to 100.
+
+**Learned:** The gap between "works locally" and "works deployed" was three things, all small and all invisible from a test suite: an environment variable that has to exist before the first build (the site URL, used for absolute Open Graph paths), a favicon that only shows up as a Lighthouse deduction, and the fact that a serverless function with a cold start makes the free model look slow in a way that has nothing to do with the model. Also learned to measure rather than assume: I expected the deployed build to score worse than local, and it scored better, because the edge cache and image optimisation do more than my local server does.
+
+**Stuck on:** Nothing. The only open item is the email's reach: on the shared `resend.dev` sender it delivers to the owner's address only, which is fine for the demo and documented in the README.
+
+**Tomorrow:** The five written deliverables that carry the entrepreneurial score: GTM, unit economics, metrics, landing copy, and the retro. Then a final pass over the README and the screenshots.

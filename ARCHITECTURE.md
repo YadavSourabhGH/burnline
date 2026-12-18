@@ -60,6 +60,12 @@ The engine itself is pure TypeScript with no I/O, imported by both the server ro
 - **Timeout and fallback.** 25 second ceiling, because the free model takes around 20 seconds on a real description. Any error, timeout, truncation, invalid JSON or schema failure returns `{ ok: false, reason }` and the UI opens the manual form with the reason shown. The tool is fully usable with the LLM switched off, which is how it is tested in CI.
 - **Latency.** Extraction is 15 to 25 seconds on the free tier, which is why the intake screen shows what it is doing rather than a spinner. Everything after it, the cost engine and the report, is computed locally in under 5 ms for eight lines.
 
+## Deployment
+
+One Vercel project, one Neon database, one environment. The build is the Next.js build; there is no separate worker, queue or cron. Environment is set in Vercel rather than in the repo, and the repo contains no secret: `.env.example` lists the names, nothing lists the values.
+
+Two things only show up once it is deployed, both now handled: `NEXT_PUBLIC_SITE_URL` must exist at build time because the Open Graph image URL has to be absolute, and a missing favicon costs two Lighthouse points under best practices because it shows up as a 404 in the console.
+
 ## What would change at 10,000 reports a day
 
 - **Report storage.** Ten thousand rows a day is still small for Postgres, but the read path changes: `/r/[id]` becomes a statically cached page with revalidation on edit, and the OG image gets rendered once and cached in blob storage keyed by report id and payload hash instead of on every request.
