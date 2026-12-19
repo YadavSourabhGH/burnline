@@ -64,7 +64,7 @@ The engine itself is pure TypeScript with no I/O, imported by both the server ro
 
 One Vercel project, one Neon database, one environment. The build is the Next.js build; there is no separate worker, queue or cron. Environment is set in Vercel rather than in the repo, and the repo contains no secret: `.env.example` lists the names, nothing lists the values.
 
-Two things only show up once it is deployed, both now handled: `NEXT_PUBLIC_SITE_URL` must exist at build time because the Open Graph image URL has to be absolute, and a missing favicon costs two Lighthouse points under best practices because it shows up as a 404 in the console.
+Three things only show up once it is deployed, all now handled. `NEXT_PUBLIC_SITE_URL` must exist at build time because the Open Graph image URL has to be absolute. A missing favicon costs two Lighthouse points under best practices because it shows up as a 404 in the console. And the share page's metadata is built from a database read, which makes Next stream it: the tags arrive after `</head>` and a script moves them into place, so a crawler reading the first response sees a page with no description. `htmlLimitedBots` set to match every user agent forces blocking metadata and puts the tags in the head of the first response.
 
 ## What would change at 10,000 reports a day
 

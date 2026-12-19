@@ -26,11 +26,11 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 
 | Page | Performance | Accessibility | Best practices | SEO |
 | --- | --- | --- | --- | --- |
-| Home | 100 | 100 | 100 | 100 |
-| `/build` | 99 | 100 | 100 | 100 |
+| Home | 99 | 100 | 100 | 100 |
+| `/build` | 98 | 100 | 100 | 100 |
 | A shared report | 99 | 100 | 100 | 100 |
 
-Measured with Lighthouse against `https://burnline-teal.vercel.app` on 2026-12-18, mobile form factor, simulated throttling.
+Measured with Lighthouse 12 against `https://burnline-teal.vercel.app` on 2026-12-19, mobile form factor, simulated throttling. Performance moves a point or two between runs on the same build; accessibility, best practices and SEO have been 100 on every run since the favicon fix.
 
 ## Quick start
 
