@@ -10,6 +10,9 @@ import { getRepository } from "@/lib/reports/repository";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// The intake client gives up at 40 seconds; the function needs headroom above
+// that so the timeout is ours to report, not the platform's to kill.
+export const maxDuration = 60;
 
 export async function POST(request: Request) {
   let description = "";

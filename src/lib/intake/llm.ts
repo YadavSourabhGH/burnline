@@ -90,7 +90,7 @@ export function createIntakeClient(config: IntakeClientConfig) {
   const fetchImpl = config.fetchImpl ?? fetch;
   // The free model takes around 20 seconds on a real description, so the
   // ceiling is generous. It still exists: a hung request must not hang the page.
-  const timeoutMs = config.timeoutMs ?? 25_000;
+  const timeoutMs = config.timeoutMs ?? 40_000;
   const baseUrl = config.baseUrl ?? "https://openrouter.ai/api/v1/chat/completions";
 
   return {

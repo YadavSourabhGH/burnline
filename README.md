@@ -3,7 +3,7 @@
 Burnline tells a team what their LLM workload should cost. You describe the traffic, it prices the stack against published provider rates, and it shows which cheaper models would hold up and which pricing levers are being left on the table. It is built for engineering leads at companies spending a few thousand dollars a month on model APIs, and it is the free lead-generation tool for Meterline's committed-capacity product.
 
 **Deployed:** https://burnline-teal.vercel.app
-**Demo video:** _pending, added on submission_
+**Demo video:** [75-second walkthrough](https://github.com/YadavSourabhGH/burnline/blob/main/docs/demo.mp4), recorded against the deployed site: plain English in, the review step with every guessed field marked, the report, then the public share link.
 
 ![The landing page](docs/screenshots/00-home.png)
 ![The workload form](docs/screenshots/01-workload-form.png)

@@ -94,7 +94,7 @@ export function IntakePanel({ onExtracted }: IntakePanelProps) {
         </button>
         <p id="intake-help" className="text-xs leading-relaxed text-neutral-600">
           {status === "loading"
-            ? "Free models are slow and sometimes busy. This can take twenty seconds."
+            ? "Free models are slow and sometimes busy. This can take up to forty seconds."
             : `${remaining} characters left. Free model, so it can be rate limited; the form always works.`}
         </p>
       </div>

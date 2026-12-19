@@ -61,7 +61,7 @@ The key carries no credit, so only model ids ending in `:free` work, and the acc
 
 - **The model is pinned, not chosen at runtime.** A free model can be rate limited upstream at any moment, so the app does not shop around between models at request time: it uses the one that is known to work and falls back to the manual form when it does not.
 - **The token ceiling is generous but real.** Free models on this provider often spend part of the budget on reasoning tokens before writing any JSON. 900 tokens truncated the output mid-object; 2,000 fits.
-- **Latency is 15 to 25 seconds.** The intake screen has to say what it is doing. A spinner would look broken.
+- **Latency is 15 to 30 seconds.** The intake screen has to say what it is doing. A spinner would look broken.
 
 ## What was tried and did not work
 
