@@ -60,3 +60,19 @@ And learned that free-tier models are not interchangeable: of four tried, two we
 **Stuck on:** Nothing. The only open item is the email's reach: on the shared `resend.dev` sender it delivers to the owner's address only, which is fine for the demo and documented in the README.
 
 **Tomorrow:** The five written deliverables that carry the entrepreneurial score: GTM, unit economics, metrics, landing copy, and the retro. Then a final pass over the README and the screenshots.
+
+## Day 4 — 2026-12-19
+
+**Hours worked:** 2 (writing session, AI-assisted)
+
+**Shipped today:** The five documents that carry the entrepreneurial score, each written against the artefact it describes rather than in the abstract. `GTM.md`: the buyer as a job title at a company stage, the trigger that sends them searching, the five places they already are, a thirty-day plan to a hundred users with no budget, and the one channel only Meterline can run because it owns a routing gateway and the telemetry that comes with it. `UNIT_ECONOMICS.md`: a worked model from contract size to lifetime gross profit, a CAC table per channel priced in founder hours, the conversion rates the funnel needs, and the arithmetic for a million dollars of ARR in eighteen months with the five things that would have to be true. `METRICS.md`: qualified reports per week as the North Star, with the argument for why reports and daily actives are both the wrong number for a tool used a few times a year. `LANDING_COPY.md`: hero, subheadline inside the brief's word limits, both calls to action, a social proof block labelled as mocked and deliberately not on the live page, and five FAQs including the two the brief names. `RETRO.md`: the five questions at length, including the Resend afternoon and the recommendation I reversed.
+
+**Also fixed:** the landing subheadline was 30 words against a 25-word limit, so it was rewritten and the page redeployed. The README claimed 44 tests; it has had 67 since the intake and repository suites landed.
+
+**Learned:** Writing the unit economics forced the number I had been avoiding all week, which is Meterline's gross margin. Twenty percent off list is the discount, not the margin, and the whole model turns on the eight or ten points between what Meterline pays for committed capacity and what it charges. Assuming 15% makes the funnel forgiving and the CAC payback 22 days; assuming 5% makes the same tool a much weaker business. Writing it down as an assumption is more useful than picking a number that flatters it.
+
+Also learned that the word limits are the useful part of the brief. The first draft of GTM was 900 words and most of the excess was describing the audience instead of planning how to reach them.
+
+**Stuck on:** `CUSTOMER_CONVERSATIONS.md` is still empty and stays that way until there are three real conversations to put in it. Nothing else is blocked.
+
+**Tomorrow:** Final pass. Refresh the two screenshots that predate the typography change, re-run Lighthouse on the deployed URL after the copy change, record the demo video, and fill the submission form.

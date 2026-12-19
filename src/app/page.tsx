@@ -13,8 +13,8 @@ export default function Home() {
         See what your LLM stack should cost.
       </h1>
       <p className="mt-6 max-w-xl text-lg leading-relaxed text-neutral-700">
-        Describe the traffic. Burnline prices it against {MODELS.length} models from {PROVIDER_COUNT} providers, names
-        the ones that would hold up, and puts a number on the levers you are not pulling.
+        Describe your traffic. Burnline prices it across {MODELS.length} models from {PROVIDER_COUNT} providers, shows
+        which cheaper ones hold up, and finds the levers you are missing.
       </p>
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link

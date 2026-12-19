@@ -20,7 +20,7 @@ Burnline tells a team what their LLM workload should cost. You describe the traf
 - Plain-English intake on a free model, with a review step that marks every field it guessed. If the model is slow, busy or wrong, the manual form takes over with a sentence that says why.
 - Save and share: a public `/r/[id]` page with email and company left off it, a generated Open Graph image so a pasted link shows the number, and an email that delivers the link.
 - Lead capture with company, role and spend band, stored in Postgres, rate limited per IP, with a daily request budget counted in the database.
-- 44 automated tests over the engine, the intake validator, the intake client, the email layer and the form validation, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
+- 67 automated tests over the engine, the intake validator, the intake client, the report repository and its validation, the email layer, the HTTP limits and the form validation, plus a live smoke test that is kept out of CI. See [TESTS.md](./TESTS.md).
 
 ## Lighthouse, mobile, on the deployed URL
 
